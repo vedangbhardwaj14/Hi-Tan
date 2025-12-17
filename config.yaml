@@ -1,0 +1,144 @@
+# HI-TAN Configuration
+# Edit this file to customize your model training
+
+# ============================================================================
+# Data Configuration
+# ============================================================================
+snowflake:
+  # Snowflake query to load VIN-level quarterly data
+  query: |
+    SELECT
+      fleet_id,
+      vin,
+      quarter,
+      accident_frequency,
+      -- Categorical features
+      vehicle_type,
+      driver_age_group,
+      region,
+      -- Numerical features
+      miles_driven,
+      avg_speed,
+      harsh_braking_count,
+      harsh_acceleration_count,
+      rapid_acceleration_count,
+      night_driving_hours
+    FROM telematics_vin_quarterly
+    WHERE quarter >= '2020Q1'
+    ORDER BY fleet_id, vin, quarter
+
+  # Connection parameters (credentials loaded from .env)
+  conn_params:
+    account: "${SNOWFLAKE_ACCOUNT}"
+    user: "${SNOWFLAKE_USER}"
+    password: "${SNOWFLAKE_PASSWORD}"
+    warehouse: "${SNOWFLAKE_WAREHOUSE}"
+    database: "${SNOWFLAKE_DATABASE}"
+    schema: "${SNOWFLAKE_SCHEMA}"
+
+# Data splits by quarter
+quarters:
+  train: ["2020Q1", "2020Q2", "2020Q3", "2020Q4", "2021Q1", "2021Q2"]
+  val: ["2021Q3", "2021Q4"]
+  test: ["2022Q1", "2022Q2"]
+
+# ============================================================================
+# Feature Configuration
+# ============================================================================
+features:
+  # Categorical features (will be embedded)
+  categorical:
+    - vehicle_type
+    - driver_age_group
+    - region
+
+  # Numerical features (will be quantile-binned then embedded)
+  numerical:
+    - miles_driven
+    - avg_speed
+    - harsh_braking_count
+    - harsh_acceleration_count
+    - rapid_acceleration_count
+    - night_driving_hours
+
+  # Vocabulary sizes for categorical features
+  # Update these based on your data exploration
+  cat_vocab_sizes:
+    vehicle_type: 10
+    driver_age_group: 5
+    region: 50
+
+  # Number of quantile bins for numerical features
+  n_quantile_bins: 10
+
+# ============================================================================
+# Model Architecture
+# ============================================================================
+model:
+  # Feature embedding dimension
+  embedding_dim: 32
+
+  # Transformer model dimension
+  d_model: 128
+
+  # Number of attention heads (must divide d_model evenly)
+  n_heads: 8
+
+  # Number of transformer layers (2 recommended for hackathon speed)
+  n_layers: 2
+
+  # Feed-forward dimension in transformer (typically 2-4x d_model)
+  d_ff: 512
+
+  # Dropout probability
+  dropout: 0.1
+
+  # Fleet attention dimension
+  attention_dim: 64
+
+# ============================================================================
+# Training Configuration
+# ============================================================================
+training:
+  # Batch size (adjust based on GPU memory)
+  batch_size: 32
+
+  # Learning rate (AdamW optimizer)
+  learning_rate: 0.0001
+
+  # Number of training epochs
+  n_epochs: 100
+
+  # Early stopping patience (epochs)
+  early_stopping_patience: 10
+
+  # Gradient clipping max norm
+  grad_clip_norm: 1.0
+
+  # Device ('cuda' or 'cpu', auto-detected if not specified)
+  device: auto
+
+  # Random seed for reproducibility
+  seed: 42
+
+  # Checkpoint directory
+  checkpoint_dir: "data/checkpoints/"
+
+  # Save best model path
+  best_model_path: "outputs/models/hitan_best.pth"
+
+# ============================================================================
+# Visualization Configuration
+# ============================================================================
+visualization:
+  # Number of fleets to visualize in attention plots
+  n_fleets_to_viz: 5
+
+  # Figure size for plots
+  figsize: [12, 8]
+
+  # Save figures to disk
+  save_figures: true
+
+  # Figure output directory
+  figure_dir: "outputs/figures/"
