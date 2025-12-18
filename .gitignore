@@ -38,3 +38,7 @@ logs/
 dist/
 build/
 *.egg-info/
+
+# Shadir Experimentation Artifacts
+shadir/.env
+shadir/artifacts/*
